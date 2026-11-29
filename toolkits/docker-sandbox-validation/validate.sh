@@ -18,6 +18,7 @@ python3 -m venv "$test_env"
   tests/test_supabase_databricks_sync.py tests/test_supabase_backup_janitor.py
 
 if [[ ${1:-} == --build ]]; then
+  bun run typecheck
   VITE_SUPABASE_URL=https://huadtiuuoiriqrjpjxhr.supabase.co \
     VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_placeholder \
     VITE_APP_URL=https://open-connect.site bun run build
