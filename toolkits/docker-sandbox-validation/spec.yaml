@@ -6,7 +6,7 @@ displayName: Open Connect validation
 description: Isolated build and migration validation for Open Connect.
 
 sandbox:
-  image: node:24-bookworm
+  image: node:24-bookworm-slim
 
 permissions:
   network:
@@ -21,5 +21,5 @@ permissions:
 
 setup:
   install:
-    - apt-get update && apt-get install -y --no-install-recommends python3 python3-venv
+    - apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 python3-venv
     - npm install --global bun@1.3.5
