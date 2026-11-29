@@ -1,8 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": ["CLAUDE.md", "DEVELOPMENT.md"],
-  "skills": ["./skills"],
-  "commands": {
+  "skills": { "paths": ["./skills"] },
+  "command": {
     "verify": {
       "description": "Run repository lint, typecheck, tests, build, and SSR smoke check",
       "template": "Run `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`, and `bun run test:ssr`. Report each result separately. Do not edit generated registries or published migrations."
