@@ -30,20 +30,20 @@ export const Route = createFileRoute("/api/v1/databricks")({
         if (!authorized(request)) return json({ error: "Unauthorized" }, 401);
         if (!databricksConfig().configured)
           return json({ error: "Databricks is not configured" }, 503);
-        await ensureOpenConnectLakehouse();
 
         const [memoryData, knowledgeData, resourcesData] = await Promise.all([
           fetchSupabaseReadonlyRows("memory_records"),
           fetchSupabaseReadonlyRows("knowledge_items"),
           fetchSupabaseReadonlyRows("resources"),
         ]);
-        const failed = [memoryData, knowledgeData, resourcesData]
-          .map((row) => row.error)
-          .filter((message): message is string => Boolean(message));
-        if (failed.length > 0) {
-          return json({ error: `Supabase export failed: ${failed.join("; ")}` }, 502);
+        if ("error" in memoryData || "error" in knowledgeData || "error" in resourcesData) {
+          const details = [memoryData, knowledgeData, resourcesData].flatMap((result) =>
+            "error" in result ? [result.error] : [],
+          );
+          return json({ error: `Supabase export failed: ${details.join("; ")}` }, 502);
         }
 
+        await ensureOpenConnectLakehouse();
         const [memoryRecords, knowledgeItems, resourceRecords] = await Promise.all([
           upsertDatabricksRows(
             {
@@ -64,7 +64,7 @@ export const Route = createFileRoute("/api/v1/databricks")({
                 "updated_at",
               ],
             },
-            (memoryData.rows ?? []) as Array<Record<string, unknown>>,
+            memoryData.rows,
           ),
           upsertDatabricksRows(
             {
@@ -85,7 +85,7 @@ export const Route = createFileRoute("/api/v1/databricks")({
                 "updated_at",
               ],
             },
-            (knowledgeData.rows ?? []) as Array<Record<string, unknown>>,
+            knowledgeData.rows,
           ),
           upsertDatabricksRows(
             {
@@ -104,7 +104,7 @@ export const Route = createFileRoute("/api/v1/databricks")({
                 "updated_at",
               ],
             },
-            (resourcesData.rows ?? []) as Array<Record<string, unknown>>,
+            resourcesData.rows,
           ),
         ]);
 

@@ -1,86 +1,102 @@
-// Read-only Supabase access for the E2E bootstrap endpoint.
-// The control plane can not rely on the admin SDK when the Supabase data
-// plane is returning HTTP 402, but the Supabase Management API read-only
-// endpoint works with the project service-role key without triggering the
-// storage/quota restriction.
+// Read source records through the Supabase Management API.
 import type { Database } from "../integrations/supabase/types";
 
 const MANAGEMENT_API = "https://api.supabase.com/v1/projects";
+type SourceTable = "memory_records" | "knowledge_items" | "resources";
 
-export interface ReadonlyRows {
-  rows?: Array<Record<string, unknown>>;
-  error?: string;
+export type ReadonlyRows = { rows: Array<Record<string, unknown>> } | { error: string };
+
+const columns = {
+  memory_records: [
+    "id",
+    "user_id",
+    "project_id",
+    "title",
+    "content",
+    "memory_type",
+    "importance",
+    "pinned",
+    "tags",
+    "expires_at",
+    "created_at",
+    "updated_at",
+  ],
+  knowledge_items: [
+    "id",
+    "user_id",
+    "project_id",
+    "title",
+    "content",
+    "source_type",
+    "source_url",
+    "mime_type",
+    "status",
+    "tags",
+    "created_at",
+    "updated_at",
+  ],
+  resources: [
+    "id",
+    "slug",
+    "name",
+    "description",
+    "resource_type",
+    "category_slug",
+    "license",
+    "verified",
+    "published",
+    "source",
+    "updated_at",
+  ],
+} as const satisfies {
+  [Table in SourceTable]: ReadonlyArray<keyof Database["public"]["Tables"][Table]["Row"]>;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const READONLY_COLUMNS = [
-  "id",
-  "user_id",
-  "project_id",
-  "title",
-  "content",
-  "memory_type",
-  "importance",
-  "pinned",
-  "tags",
-  "expires_at",
-  "created_at",
-  "updated_at",
-  "source_type",
-  "source_url",
-  "mime_type",
-  "status",
-  "source",
-  "license",
-  "verified",
-  "published",
-].join(", ");
-
 export async function fetchSupabaseReadonlyRows(
-  table: string,
+  table: SourceTable,
   limit = 1000,
 ): Promise<ReadonlyRows> {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  if (!supabaseUrl) {
-    return { error: "Missing SUPABASE_URL" };
+  if (!Object.hasOwn(columns, table) || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+    return { error: "Invalid read-only query parameters" };
   }
 
-  const match = supabaseUrl.match(/^https?:\/\/([^.]+)\.supabase\.co/);
-  const projectRef = match?.[1];
-  if (!projectRef) {
-    return { error: "Could not parse Supabase project ref from SUPABASE_URL" };
-  }
+  const url = process.env["SUPABASE_URL"];
+  const projectRef = url?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/)?.[1];
+  if (!projectRef) return { error: "Invalid or missing SUPABASE_URL" };
 
-  const token = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!token) {
-    return { error: "Missing SUPABASE_SERVICE_ROLE_KEY" };
-  }
+  const token = process.env["SUPABASE_MANAGEMENT_TOKEN"]?.trim();
+  if (!token) return { error: "Missing SUPABASE_MANAGEMENT_TOKEN" };
 
-  const query = `SELECT ${READONLY_COLUMNS} FROM public."${table}" LIMIT ${limit}`;
+  const projection = columns[table];
+  const query = `SELECT ${projection.join(", ")} FROM public."${table}" ORDER BY updated_at DESC, id DESC LIMIT ${limit}`;
 
   try {
     const response = await fetch(`${MANAGEMENT_API}/${projectRef}/database/query/read-only`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ query }),
+      signal: AbortSignal.timeout(15_000),
     });
+    if (!response.ok) return { error: `Management API HTTP ${response.status} for ${table}` };
 
-    if (!response.ok) {
-      const body = (await response.text()).slice(0, 300);
-      return {
-        error: `Management API ${response.status} when querying ${table}: ${body}`,
-      };
-    }
+    const payload: unknown = await response.json();
+    const rows = isRecord(payload)
+      ? (payload["rows"] ?? payload["results"] ?? payload["data"])
+      : payload;
+    if (
+      !Array.isArray(rows) ||
+      !rows.every(
+        (row) => isRecord(row) && projection.every((column) => Object.hasOwn(row, column)),
+      )
+    )
+      return { error: `Unexpected Management API response for ${table}` };
 
-    const payload = (await response.json()) as
-      Array<Record<string, unknown>> | Record<string, unknown>;
-    const rows = (Array.isArray(payload) || payload.rows) ?? payload.results ?? payload.data ?? [];
     return { rows };
-  } catch (error) {
-    return {
-      error: error instanceof Error ? error.message : String(error),
-    };
+  } catch {
+    return { error: `Could not read ${table} from the Management API` };
   }
 }
