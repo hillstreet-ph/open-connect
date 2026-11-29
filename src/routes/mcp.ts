@@ -30,6 +30,7 @@ import {
   CLOUD_BROWSER_LEGACY_WIDGET_URI,
   CLOUD_BROWSER_WIDGET_URI,
 } from "@/lib/cloud-browser-widget";
+import { authenticateHillStreetMcp } from "@/lib/hillstreet-mcp-auth.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -1871,7 +1872,7 @@ export const Route = createFileRoute("/mcp")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const key = await authenticateKey(request);
+        const key = (await authenticateKey(request)) ?? (await authenticateHillStreetMcp(request));
         if (!key) return unauthorized("Missing or invalid Open-Connect key.");
         if (request.headers.get("accept")?.includes("text/event-stream")) {
           return new Response(null, {
@@ -1902,7 +1903,7 @@ export const Route = createFileRoute("/mcp")({
         });
       },
       POST: async ({ request }) => {
-        const key = await authenticateKey(request);
+        const key = (await authenticateKey(request)) ?? (await authenticateHillStreetMcp(request));
         if (!key) return unauthorized("Missing or invalid Open-Connect key.");
         if (
           !hasScope(key, "mcp:connect") &&
