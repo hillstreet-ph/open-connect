@@ -5,10 +5,24 @@ repo_dir=$(git rev-parse --show-toplevel)
 cd "$repo_dir"
 printf 'Validating %s\n' "$(git rev-parse HEAD)"
 
+# OAuth suites from package.json's test and test:control scripts.
+oauth_tests=(
+  src/lib/oauth-policy.test.mjs
+  src/lib/oauth-redirect.test.ts
+  src/lib/oauth-client-auth.test.ts
+  src/lib/oauth-app-presets.test.ts
+  src/lib/mcp-oauth-contract.test.ts
+  src/lib/provider-oauth.server.test.ts
+)
+for test_file in "${oauth_tests[@]}"; do
+  if [[ ! -f "$test_file" ]]; then
+    printf 'Missing required OAuth test: %s\n' "$test_file" >&2
+    exit 1
+  fi
+done
+
 bun install --frozen-lockfile
-if [[ -f src/lib/hillstreet-mcp-auth.server.test.ts ]]; then
-  node --experimental-strip-types --test src/lib/hillstreet-mcp-auth.server.test.ts
-fi
+node --experimental-strip-types --test "${oauth_tests[@]}"
 
 test_env=$(mktemp -d)
 trap 'rm -rf -- "$test_env"' EXIT
