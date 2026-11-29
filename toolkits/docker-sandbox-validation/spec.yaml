@@ -1,0 +1,25 @@
+schemaVersion: '2'
+kind: sandbox
+name: open-connect-validation
+version: '1.0.0'
+displayName: Open Connect validation
+description: Isolated build and migration validation for Open Connect.
+
+sandbox:
+  image: node:24-bookworm
+
+permissions:
+  network:
+    allow:
+      - github.com
+      - api.github.com
+      - codeload.github.com
+      - registry.npmjs.org
+      - deb.debian.org
+      - pypi.org
+      - files.pythonhosted.org
+
+setup:
+  install:
+    - apt-get update && apt-get install -y --no-install-recommends python3 python3-venv
+    - npm install --global bun@1.3.5
