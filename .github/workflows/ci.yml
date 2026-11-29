@@ -14,7 +14,7 @@ concurrency:
 jobs:
   validate:
     name: Build & validate
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -186,7 +186,7 @@ jobs:
     name: Publish required build status
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
     needs: [validate]
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     permissions:
       statuses: write
     steps:
@@ -224,7 +224,7 @@ jobs:
     # never turn that required check red. The script itself retries transient
     # failures (connection errors, timeouts, 5xx, 429) with exponential backoff
     # and only fails on a real, reproducible regression.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     timeout-minutes: 10
     steps:
@@ -245,7 +245,7 @@ jobs:
 
   smoke-production:
     name: Production smoke (post-merge)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: validate
     timeout-minutes: 10
