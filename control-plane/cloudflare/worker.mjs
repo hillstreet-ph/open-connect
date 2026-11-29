@@ -22,6 +22,7 @@ const settings = [
 
 export class OpenConnectApi extends DurableObject {
   starting;
+  ready = false;
 
   async start(container) {
     if (!container.running) {
@@ -60,12 +61,14 @@ export class OpenConnectApi extends DurableObject {
     const container = this.ctx.container;
     if (!container) return new Response("API container unavailable", { status: 503 });
 
-    if (!container.running || this.starting) {
+    if (!container.running) this.ready = false;
+    if (!this.ready) {
       this.starting ??= this.start(container).finally(() => {
         this.starting = undefined;
       });
       try {
         await this.starting;
+        this.ready = true;
       } catch {
         return new Response("API container unavailable", {
           status: 503,
