@@ -7,6 +7,7 @@ description: Isolated build and migration validation for Open Connect.
 
 sandbox:
   image: node:24-bookworm-slim
+  entrypoint: [bash]
 
 permissions:
   network:
