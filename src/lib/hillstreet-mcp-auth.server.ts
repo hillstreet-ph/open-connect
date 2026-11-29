@@ -7,8 +7,8 @@ const keys = createRemoteJWKSet(new URL(issuer + "/jwks"), { timeoutDuration: 30
 
 export async function authenticateHillStreetMcp(
   request: Request,
-  clientId = process.env.HILLSTREET_MCP_CLIENT_ID,
-  accountLinks = process.env.HILLSTREET_MCP_ACCOUNT_LINKS,
+  clientId = process.env["HILLSTREET_MCP_CLIENT_ID"],
+  accountLinks = process.env["HILLSTREET_MCP_ACCOUNT_LINKS"],
   verifier: JWTVerifyGetKey = keys,
 ): Promise<AuthedKey | null> {
   if (!clientId || !accountLinks || request.url !== audience) return null;
@@ -24,11 +24,11 @@ export async function authenticateHillStreetMcp(
       clockTolerance: 5,
     });
     if (
-      payload.client_id !== clientId ||
-      typeof payload.sid !== "string" || !payload.sid || payload.cnf !== undefined ||
+      payload["client_id"] !== clientId ||
+      typeof payload["sid"] !== "string" || !payload["sid"] || payload["cnf"] !== undefined ||
       typeof payload.sub !== "string" ||
-      typeof payload.scope !== "string" ||
-      !payload.scope.split(/\s+/).includes("mcp:connect")
+      typeof payload["scope"] !== "string" ||
+      !payload["scope"].split(/\s+/).includes("mcp:connect")
     ) return null;
 
     const links: unknown = JSON.parse(accountLinks);
