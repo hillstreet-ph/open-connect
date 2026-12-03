@@ -1,0 +1,24 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["CLAUDE.md", "DEVELOPMENT.md"],
+  // Load only the project-owned skills. `skills/vendor/**` is marketplace
+  // content and contains duplicate IDs (github, notion, skill-creator, ...)
+  // that would hide each other in OpenCode's one-definition-per-ID loader.
+  "skills": {
+    "paths": [
+      "skills/auto",
+      "skills/claude-autonomous-e2e",
+      "skills/hillstreet-integrations-mobile",
+      "skills/open-connect-agent",
+      "skills/open-connect-control",
+      "skills/open-connect-global-browser",
+      "skills/zeabur-control"
+    ]
+  },
+  "command": {
+    "verify": {
+      "description": "Run repository lint, typecheck, tests, build, and SSR smoke check",
+      "template": "Run `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`, and `bun run test:ssr`. Report each result separately. Do not edit generated registries or published migrations."
+    }
+  }
+}
