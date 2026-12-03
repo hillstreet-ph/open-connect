@@ -8,20 +8,20 @@ on:
 jobs:
   review:
     name: Automated review checklist
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     permissions:
       pull-requests: write
       contents: read
     env:
-      OPEN_CONNECT_GITHUB_APP_ID: ${{ secrets.OPEN_CONNECT_GITHUB_APP_ID }}
+      OPEN_CONNECT_GITHUB_APP_CLIENT_ID: Iv23liMHn0ak4IQofH2Z
       OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY: ${{ secrets.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY }}
     steps:
       - name: Create GitHub App token
-        if: env.OPEN_CONNECT_GITHUB_APP_ID != '' && env.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY != ''
+        if: env.OPEN_CONNECT_GITHUB_APP_CLIENT_ID != '' && env.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY != ''
         id: app-token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.OPEN_CONNECT_GITHUB_APP_ID }}
+          client-id: ${{ env.OPEN_CONNECT_GITHUB_APP_CLIENT_ID }}
           private-key: ${{ secrets.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY }}
 
       - uses: actions/checkout@v7
