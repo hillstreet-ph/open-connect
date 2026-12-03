@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  AUTH0_PROVIDER,
   buildConnectedAccounts,
   clearAuthCallbackError,
   connectableProviderIds,
@@ -163,4 +164,19 @@ test("handled sign-in callback errors are removed while the destination remains"
     clearAuthCallbackError("https://open-connect.site/auth#error=access_denied&state=example"),
     "/auth#state=example",
   );
+});
+
+test("Auth0 linking is opt-in and existing linked identities stay visible", () => {
+  assert.equal(providerLabel(AUTH0_PROVIDER), "Auth0");
+  assert.deepEqual(connectableProviderIds(true), ["google", "github", AUTH0_PROVIDER]);
+  assert.equal(
+    buildConnectedAccounts([], true).find(({ provider }) => provider === AUTH0_PROVIDER)?.connected,
+    false,
+  );
+  const identity = { identity_id: "auth0-identity", provider: AUTH0_PROVIDER };
+  const linked = buildConnectedAccounts([identity]).find(
+    ({ provider }) => provider === AUTH0_PROVIDER,
+  );
+  assert.deepEqual(linked?.identity, identity);
+  assert.equal(linked?.canDisconnect, false);
 });
