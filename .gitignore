@@ -56,3 +56,6 @@ public/openclaw
 
 # runtime sync state
 .sync_state/
+
+# RunQL generated indexes and local system state (queries/ and schemas/ stay tracked)
+RunQL/system/
