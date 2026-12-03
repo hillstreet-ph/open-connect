@@ -1,0 +1,29 @@
+{
+  "name": "open-connect-agents-staging",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "AGENT",
+        "class_name": "OpenConnectAgentPilot"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "pilot-v1",
+      "new_sqlite_classes": [
+        "OpenConnectAgentPilot"
+      ]
+    }
+  ],
+  "vars": {
+    "PILOT_ORIGIN": "https://open-connect-agents-staging.tanauancharles1.workers.dev",
+    "AUTH0_ISSUER": "https://dev-yd7je5twh6ug2h5v.us.auth0.com/",
+    "AUTH0_AUDIENCE": "https://api.open-connect.site",
+    "AUTH0_CLIENT_ID": "1NEOjFHVnzyKstm1CQXfKBqNptaDS1v3"
+  }
+}

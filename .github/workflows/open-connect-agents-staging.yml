@@ -1,0 +1,56 @@
+name: Open Connect Agents staging
+
+on:
+  pull_request:
+    paths:
+      - 'services/open-connect-agents-pilot/**'
+      - '.github/workflows/open-connect-agents-staging.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Auth0 boundary and agent routing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify with the runner's Node.js
+        run: node --test services/open-connect-agents-pilot/worker.test.mjs
+
+  deploy:
+    name: Deploy the staging-only Worker
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: open-connect-agents-staging
+    concurrency:
+      group: open-connect-agents-staging-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: services/open-connect-agents-pilot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Deploy and verify staging
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set the staging environment variable}"
+          : "${CLOUDFLARE_API_TOKEN:?Set the staging environment secret}"
+          node -e 'const w=require("./wrangler.json"); if(w.name!=="open-connect-agents-staging" || w.routes || w.route || w.env || w.workers_dev!==true) process.exit(1)'
+          npx --yes wrangler@4.170.0 deploy --config wrangler.json --no-bundle
+          url="https://open-connect-agents-staging.tanauancharles1.workers.dev"
+          curl -fsS --max-time 20 --retry 3 "$url/health" | jq -e '.ok == true and .service == "open-connect-agents-staging"'
+          curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/agent/pilot" | grep -qx 401
