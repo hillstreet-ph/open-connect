@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { safeAuthReturn } from "./auth-return.ts";
 
-test("preserves workspace destinations and OAuth consent query", () => {
+ test("preserves workspace destinations and OAuth consent query", () => {
   for (const path of [
     "/connections?provider=github",
     "/projects/example#tasks",
@@ -11,7 +11,8 @@ test("preserves workspace destinations and OAuth consent query", () => {
   ])
     assert.equal(safeAuthReturn(path), path);
 });
-test("rejects external destinations, auth loops, and encoded path attacks", () => {
+
+ test("rejects external destinations, auth loops, and encoded path attacks", () => {
   for (const path of [
     undefined,
     "https://evil.test",

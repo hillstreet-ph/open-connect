@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { safeAuthReturn } from "@/lib/auth-return";
-import { clearAuthCallbackError, parseAuthCallbackError } from "@/lib/connected-accounts";
+import {
+  clearAuthCallbackError,
+  describeLinkError,
+  parseAuthCallbackError,
+} from "@/lib/connected-accounts";
 
 type AuthMode = "signin" | "signup" | "reset" | "update_password";
 
@@ -37,15 +41,18 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const { mode: initialMode, returnTo = "/dashboard" } = Route.useSearch();
-  const navigate = useNavigate();
   const [mode, setMode] = useState<AuthMode>(initialMode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
+  const recoveryPending = useRef(initialMode === "update_password");
 
   useEffect(() => {
+    setMode(initialMode ?? "signin");
+    recoveryPending.current = initialMode === "update_password";
+
     const callbackError = parseAuthCallbackError(window.location.href);
     if (callbackError) {
       window.history.replaceState(
@@ -53,34 +60,44 @@ function AuthPage() {
         "",
         clearAuthCallbackError(window.location.href),
       );
-      toast.error(
-        callbackError.code === "access_denied"
-          ? "Sign-in was cancelled. Please try again."
-          : callbackError.description,
-      );
+      toast.error(describeLinkError(callbackError));
     }
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
+        recoveryPending.current = true;
         setMode("update_password");
         return;
       }
-      if (event === "SIGNED_IN" && session && mode !== "update_password") {
+      if (
+        event === "SIGNED_IN" &&
+        session &&
+        !recoveryPending.current &&
+        mode !== "update_password" &&
+        mode !== "reset"
+      ) {
         window.location.assign(returnTo);
       }
     });
 
     void supabase.auth.getSession().then(({ data }) => {
-      if (data.session && mode !== "update_password" && mode !== "reset") {
+      if (
+        data.session &&
+        !recoveryPending.current &&
+        mode !== "update_password" &&
+        mode !== "reset"
+      ) {
         window.location.assign(returnTo);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate, mode, returnTo]);
+  }, [initialMode, mode, returnTo]);
 
   async function handleSubmit(event: React.FormEvent) {
+    event.preventEvent?.();
     event.preventDefault();
     setBusy(true);
     try {
@@ -88,6 +105,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("Welcome back");
+        recoveryPending.current = false;
         window.location.assign(returnTo);
       } else if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
@@ -114,6 +132,7 @@ function AuthPage() {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
         toast.success("Password updated");
+        recoveryPending.current = false;
         window.location.assign(returnTo);
       }
     } catch (error) {
@@ -135,7 +154,6 @@ function AuthPage() {
         },
       });
       if (error) throw error;
-      // Browser navigates to provider; keep busy until redirect
     } catch (error) {
       setBusy(false);
       const raw = error instanceof Error ? error.message : String(error);
@@ -290,7 +308,7 @@ function AuthPage() {
                   Forgot password?
                 </button>
                 <p>
-                  Don't have an account?{" "}
+                  Don&apos;t have an account?{" "}
                   <button
                     type="button"
                     className="text-primary hover:underline"
