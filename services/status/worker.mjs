@@ -15,7 +15,10 @@ async function check([name, url]) {
     const json = response.headers.get("content-type")?.includes("application/json");
     await response.body?.cancel();
     if (access) return { name, state: "Access challenge" };
-    return { name, state: response.ok && (name === "Website" || json) ? "Reachable" : "Check failed" };
+    return {
+      name,
+      state: response.ok && (name === "Website" || json) ? "Reachable" : "Check failed",
+    };
   } catch {
     return { name, state: "Check failed" };
   }
@@ -34,12 +37,24 @@ export default {
     const components = await Promise.all(targets.map(check));
     const checkedAt = new Date().toISOString();
     if (pathname === "/api/status") {
-      return new Response(request.method === "HEAD" ? null : JSON.stringify({ checkedAt, components }), {
-        headers: { ...headers, "content-type": "application/json; charset=utf-8" },
-      });
+      return new Response(
+        request.method === "HEAD" ? null : JSON.stringify({ checkedAt, components }),
+        {
+          headers: { ...headers, "content-type": "application/json; charset=utf-8" },
+        },
+      );
     }
-    const rows = components.map(({ name, state }) => "<tr><th scope='row'>" + name + "</th><td>" + state + "</td></tr>").join("");
-    const html = "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Open Connect Status</title><style>body{font:1rem system-ui;max-width:48rem;margin:4rem auto;padding:0 1.25rem;color:#19222e;background:#f8fafc}table{width:100%;border-collapse:collapse;background:white}th,td{text-align:left;padding:1rem;border-bottom:1px solid #dbe2ea}p{line-height:1.5}a{color:#174aa6}</style><main><h1>Open Connect Status</h1><p>Live reachability checks for deployed endpoints. Reachability does not verify signed-in workflows.</p><table><thead><tr><th>Component</th><th>Result</th></tr></thead><tbody>" + rows + "</tbody></table><p>Checked at <time datetime='" + checkedAt + "'>" + checkedAt + "</time></p><p><a href='/api/status'>JSON status</a></p></main></html>";
+    const rows = components
+      .map(({ name, state }) => "<tr><th scope='row'>" + name + "</th><td>" + state + "</td></tr>")
+      .join("");
+    const html =
+      "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Open Connect Status</title><style>body{font:1rem system-ui;max-width:48rem;margin:4rem auto;padding:0 1.25rem;color:#19222e;background:#f8fafc}table{width:100%;border-collapse:collapse;background:white}th,td{text-align:left;padding:1rem;border-bottom:1px solid #dbe2ea}p{line-height:1.5}a{color:#174aa6}</style><main><h1>Open Connect Status</h1><p>Live reachability checks for deployed endpoints. Reachability does not verify signed-in workflows.</p><table><thead><tr><th>Component</th><th>Result</th></tr></thead><tbody>" +
+      rows +
+      "</tbody></table><p>Checked at <time datetime='" +
+      checkedAt +
+      "'>" +
+      checkedAt +
+      "</time></p><p><a href='/api/status'>JSON status</a></p></main></html>";
     return new Response(request.method === "HEAD" ? null : html, {
       headers: { ...headers, "content-type": "text/html; charset=utf-8" },
     });
