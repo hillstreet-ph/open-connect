@@ -19,16 +19,17 @@ test("scheduler OIDC accepts only correctly signed main-branch runner identity",
   );
   const jwk = { ...(await crypto.subtle.exportKey("jwk", pair.publicKey)), kid: "test-key" };
   const header = encode({ alg: "RS256", kid: "test-key" });
-  const claims = encode({
+  const identity = {
     iss: "https://token.actions.githubusercontent.com",
     aud: "open-connect-scheduler",
     exp: 2000,
     iat: 1000,
-    repository: "hillstreet-ph/open-connect",
+    repository: "hillstreet-org/open-connect",
     ref: "refs/heads/main",
     workflow_ref:
-      "hillstreet-ph/open-connect/.github/workflows/scheduler-runner.yml@refs/heads/main",
-  });
+      "hillstreet-org/open-connect/.github/workflows/scheduler-runner.yml@refs/heads/main",
+  };
+  const claims = encode(identity);
   const input = new TextEncoder().encode(`${header}.${claims}`);
   const signature = new Uint8Array(
     await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, input),
@@ -39,6 +40,25 @@ test("scheduler OIDC accepts only correctly signed main-branch runner identity",
     .replace(/\//g, "_")}`;
   const request = async () => new Response(JSON.stringify({ keys: [jwk] }));
   assert.equal(await verifySchedulerOidc(token, 1500, request as typeof fetch), true);
+
+  const previousIdentity = encode({
+    ...identity,
+    repository: "hillstreet-ph/open-connect",
+    workflow_ref:
+      "hillstreet-ph/open-connect/.github/workflows/scheduler-runner.yml@refs/heads/main",
+  });
+  const previousInput = new TextEncoder().encode(`${header}.${previousIdentity}`);
+  const previousSignature = new Uint8Array(
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, previousInput),
+  );
+  const previousToken = `${header}.${previousIdentity}.${btoa(
+    String.fromCharCode(...previousSignature),
+  )
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")}`;
+  assert.equal(await verifySchedulerOidc(previousToken, 1500, request as typeof fetch), false);
+
   assert.equal(
     await verifySchedulerOidc(`${header}.${claims}.bad`, 1500, request as typeof fetch),
     false,
