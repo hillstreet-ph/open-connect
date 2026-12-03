@@ -11,6 +11,7 @@ test("preserves workspace destinations and OAuth consent query", () => {
   ])
     assert.equal(safeAuthReturn(path), path);
 });
+
 test("rejects external destinations, auth loops, and encoded path attacks", () => {
   for (const path of [
     undefined,
