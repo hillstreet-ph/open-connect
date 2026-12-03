@@ -36,7 +36,7 @@ export async function authenticateHillStreetMcp(
       typeof payload["sid"] !== "string" ||
       !payload["sid"] ||
       payload["cnf"] !== undefined ||
-      typeof payload.sub !== "string" ||
+      typeof payload["sub"] !== "string" ||
       typeof payload["scope"] !== "string" ||
       !payload["scope"].split(/\s+/).includes("mcp:connect")
     )
@@ -47,11 +47,11 @@ export async function authenticateHillStreetMcp(
       !links ||
       typeof links !== "object" ||
       Array.isArray(links) ||
-      !Object.hasOwn(links, payload.sub)
+      !Object.hasOwn(links, payload["sub"])
     ) {
       return null;
     }
-    const userId = (links as Record<string, unknown>)[payload.sub];
+    const userId = (links as Record<string, unknown>)[payload["sub"]];
     if (
       typeof userId !== "string" ||
       !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(userId)
@@ -59,7 +59,7 @@ export async function authenticateHillStreetMcp(
       return null;
     }
     return {
-      id: "hillstreet:" + payload.sub,
+      id: "hillstreet:" + payload["sub"],
       apiKeyId: null,
       userId,
       scopes: ["mcp:connect"],
