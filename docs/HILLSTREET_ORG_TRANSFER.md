@@ -2,6 +2,8 @@
 
 Transfer the existing repository from `hillstreet-ph/open-connect` to `hillstreet-org/open-connect` through GitHub's repository transfer feature. Keep the repository name `open-connect`, branch `main`, and product domain `open-connect.site`. A GitHub owner initiates this transfer. No Cloudflare zone, Auth0 tenant, databases, payment accounts, or customer records move with it.
 
+`AGENTS.md` now names `hillstreet-org/open-connect` as the canonical repository. Until this transfer is accepted, keep the pre-transfer owner in day-to-day commands and update the canonical links in step 4 of the cutover; do not treat the destination as live before GitHub confirms the transfer.
+
 ## Before the transfer
 
 1. Confirm access to the intended `hillstreet-org`, permission to create repositories there, and availability of the `open-connect` repository slot. A 404 from a connector can also mean the destination is private.
