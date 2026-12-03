@@ -119,7 +119,7 @@ export const FREE_MODEL_POOL: string[] = [
   "liquid/lfm-3-1.7b:free",
   "particle-ai/particle-1:free",
   "recursive/flint-v1.0:free",
-  ];
+];
 
 export const MANAGED_MODEL_IDS: string[] = Array.from(
   new Set([...Object.keys(MODEL_ALIASES), ...Object.values(MODEL_ALIASES), ...FREE_MODEL_POOL]),
