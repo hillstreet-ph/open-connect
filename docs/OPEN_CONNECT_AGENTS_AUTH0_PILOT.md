@@ -1,7 +1,9 @@
 # Open Connect Agents and Auth0 pilot
 
-This is an isolated, development-only Cloudflare Worker with a SQLite-backed
-Durable Object. It does not run GitHub jobs, execute model or MCP tools, rewrite
+This is an isolated, development-only Cloudflare Worker using the Agents SDK
+and a SQLite-backed Durable Object. The existing pilot namespace and storage
+key are preserved. Authenticated requests use server-selected routing; the raw
+SDK paths and connections are not exposed. It does not run GitHub jobs, execute model or MCP tools, rewrite
 existing Pages/API routing, use production data, or introduce a second deployer
 for an existing service. The agent profile is read-only and does not require
 these deployment resources; GitHub's hosted Copilot execution uses the
@@ -23,19 +25,27 @@ pilot. A 200 from /health proves bindings are present, not that a user can sign 
 
 ## Validation and rollout
 
-1. Run Node 22+ against worker.test.mjs with node --test. In GitHub, keep the
+1. In the service directory, use Node 22+ and run npm install and npm run
+   check. This runs signed-token tests and a Wrangler dry-run bundle. In GitHub, keep the
    PR review and existing checks separate; this new workflow must not replace
    or impersonate an existing required check.
-2. On protected main only, configure a GitHub environment named
+2. For Workers Builds, select only this service directory, use npm run check
+   as the build command and npm run deploy:staging as the deploy command, and
+   disable preview builds. Scope the trigger to the reviewed staging branch
+   during validation, then move it to protected main after approval. Leave
+   OPEN_CONNECT_AGENTS_DEPLOYER unset while Workers Builds owns staging.
+3. For GitHub Actions instead, set repository variable
+   OPEN_CONNECT_AGENTS_DEPLOYER=github-actions and disconnect Workers Builds
+   first. On protected main only, configure a GitHub environment named
    open-connect-agents-staging with approved reviewers where available and a
    main-only deployment policy. Set CLOUDFLARE_ACCOUNT_ID as an environment
    variable and CLOUDFLARE_API_TOKEN as an environment secret using the
    smallest supported Cloudflare account permissions. Do not paste the token
    into a PR or add it to fork/PR jobs.
-3. Use the manual Open Connect Agents staging workflow to deploy; do not also
-   connect Workers Builds to this same staging Worker. Verify /health gives
-   200 and unauthenticated /agent/pilot gives 401.
-4. In a real browser, sign in with the development application and check the
+4. Verify /health gives 200 and reports cloudflare-agents-sdk, then
+   confirm unauthenticated /agent/pilot gives 401. Pin the resolved npm lockfile
+   before considering this pilot for production.
+5. In a real browser, sign in with the development application and check the
    status message. Repeat with another user, an other-audience token, and a
    missing-scope token in a controlled test. Do not promote to production
    until these pass, the existing identity ownership/data model is reconciled,
@@ -52,3 +62,13 @@ disks, paired label/runner restrictions, and a trusted-branch canary. Public
 or fork code must never execute on that runner. Preserve existing rulesets
 and protected environments. Don't enable a paid Cloudflare Container or a
 paid Copilot plan implicitly.
+
+## Production MCP cutover is separate
+
+The direct production deployment at mcp.open-connect.site is not an output of
+this workflow. Leave its authentication disabled until a production issuer and
+audience are approved and the deployed API is replaced with source-controlled
+code that enforces per-tool scopes, method-safe state mutations, bounded payloads,
+and valid/cross-audience/unauthenticated MCP tests. Do not attach the development
+Auth0 tenant to the production worker. The separate Railway API route is not part
+of this pilot or cutover.

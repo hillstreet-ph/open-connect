@@ -63,18 +63,6 @@ const headers = {
 };
 const json = (data, status = 200, extra = {}) => Response.json(data, { status, headers: { ...headers, ...extra } });
 
-export class OpenConnectAgentPilot {
-  constructor(ctx) { this.ctx = ctx; }
-  async fetch() {
-    await this.ctx.blockConcurrencyWhile(async () => {
-      if (!await this.ctx.storage.get("createdAt")) {
-        await this.ctx.storage.put("createdAt", new Date().toISOString());
-      }
-    });
-    return json({ createdAt: await this.ctx.storage.get("createdAt") });
-  }
-}
-
 const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Open Connect Auth Pilot</title><main><h1>Open Connect Auth Pilot</h1><p>Development only. This checks your Auth0 token and opens your isolated staging agent.</p><button id="signin" disabled>Sign in with Auth0</button><p id="status" role="status">Loading…</p></main><script defer src="/pilot.js"></script></html>';
 
 const browserClient = String.raw`
