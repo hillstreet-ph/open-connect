@@ -28,9 +28,8 @@ name: PR Automation - auto-fix, auto-update, auto-merge, auto-deploy
 #   leaving the branch unchanged with outstanding fixable errors.
 #
 # NOTE: pushes made with the default GITHUB_TOKEN do not re-trigger CI workflows.
-# For fully automatic validation after auto-fixes, create a PAT with
-# contents:write and pull-requests:write and store it as the repository secret
-# AUTOMATION_TOKEN (Settings > Secrets and variables > Actions).
+# This workflow authenticates with a GitHub App token (actions/create-github-app-token)
+# so pushes re-trigger CI. The App must have contents:write and pull-requests:write.
 
 on:
   pull_request:
@@ -57,14 +56,22 @@ jobs:
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.OPEN_CONNECT_GITHUB_APP_ID }}
+          client-id: Iv23liMHn0ak4IQofH2Z
+          private-key: ${{ secrets.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY }}
+
       - name: Checkout PR head
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-          # Persist the automation token so the push below is authenticated and
+          # Persist the app token so the push below is authenticated and
           # the resulting commit re-triggers CI (GITHUB_TOKEN pushes do not).
-          token: ${{ secrets.AUTOMATION_TOKEN || github.token }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -101,7 +108,6 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPOSITORY: ${{ github.repository }}
-          CAN_RETRIGGER_CI: ${{ secrets.AUTOMATION_TOKEN != '' }}
         run: |
           set -euo pipefail
           git config user.name "open-connect-autofixer[bot]"
@@ -113,11 +119,6 @@ jobs:
             # step proved lint is already clean.
             echo "No automatic fixes required (lint already clean)."
             exit 0
-          fi
-
-          if [[ "$CAN_RETRIGGER_CI" != true ]]; then
-            echo "::error::Configure AUTOMATION_TOKEN before pushing fixes so GitHub starts fresh PR validation."
-            exit 1
           fi
 
           git commit -m "style: apply automatic formatting and lint fixes"
@@ -145,9 +146,17 @@ jobs:
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.OPEN_CONNECT_GITHUB_APP_ID }}
+          client-id: Iv23liMHn0ak4IQofH2Z
+          private-key: ${{ secrets.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY }}
+
       - name: Update PR branches and enable auto-merge
         env:
-          GH_TOKEN: ${{ secrets.AUTOMATION_TOKEN || github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           # Skip drafts and anything an author has explicitly held back.
           for pr in $(gh pr list --repo "${{ github.repository }}" --state open --base main --json number,isDraft,labels,title \
