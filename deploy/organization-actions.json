@@ -20,7 +20,8 @@
   "container_image": "hillstreet/open-connect",
   "branch_flow": [
     "feature/* -> development",
-    "development -> main"
+    "development -> staging",
+    "staging -> main"
   ],
   "protected_checks": [
     "Build & validate"
