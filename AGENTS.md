@@ -64,6 +64,8 @@ Useful paths:
 
 ## Required Workflow (Documentation Requests)
 
+These templates are local RunQL workspace files. If the template for a request is missing, ask for the template or its instructions before generating the corresponding documentation.
+
 1. **SQL query documentation:** follow `./RunQL/system/prompts/markdownDoc.txt`. Output goes in the same directory as the query with the same base name and a `.md` extension (e.g., `olympic_gold.sql` → `olympic_gold.md`).
 2. **Schema description:** follow `./RunQL/system/prompts/describeSchema.txt`. Output goes to the matching bundle folder as `./RunQL/schemas/<connection>/<schema>/description.json`.
 3. **Inline SQL comments:** follow `./RunQL/system/prompts/inlineComments.txt`.
