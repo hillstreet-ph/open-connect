@@ -2,7 +2,9 @@
 
 This is an isolated, development-only Cloudflare Worker using the Agents SDK
 and a SQLite-backed Durable Object. The existing pilot namespace and storage
-key are preserved. Authenticated requests use server-selected routing; the raw
+key are preserved. Keep the nodejs_compat flag: the Cloudflare Agents SDK
+requires it, even though the gateway uses standard Web APIs. Authenticated
+requests use server-selected routing; the raw
 SDK paths and connections are not exposed. It does not run GitHub jobs, execute model or MCP tools, rewrite
 existing Pages/API routing, use production data, or introduce a second deployer
 for an existing service. The agent profile is read-only and does not require
@@ -25,8 +27,8 @@ pilot. A 200 from /health proves bindings are present, not that a user can sign 
 
 ## Validation and rollout
 
-1. In the service directory, use Node 22+ and run npm install and npm run
-   check. This runs signed-token tests and a Wrangler dry-run bundle. In GitHub, keep the
+1. In the service directory, use Node.js 24.x and run npm install and npm run
+   check. This runs signed-token tests, SDK entry-point unit tests, and a Wrangler dry-run bundle. In GitHub, keep the
    PR review and existing checks separate; this new workflow must not replace
    or impersonate an existing required check.
 2. For Workers Builds, select only this service directory, use npm run check
