@@ -43,6 +43,11 @@ jobs:
       run:
         working-directory: services/open-connect-agents-pilot
     steps:
+      - name: Reject an unencrypted Cloudflare token setting
+        if: ${{ vars.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          echo '::error::Remove CLOUDFLARE_API_TOKEN from GitHub Actions variables. Keep only the encrypted staging environment secret.'
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
@@ -51,6 +56,8 @@ jobs:
         with:
           node-version: '24.x'
           package-manager-cache: false
+      - name: Install staging dependencies without the deployment credential
+        run: npm install --no-audit --no-fund
       - name: Deploy and verify staging
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -61,7 +68,6 @@ jobs:
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the staging environment variable}"
           : "${CLOUDFLARE_API_TOKEN:?Set the staging environment secret}"
           node -e 'const w=require("./wrangler.json"); if(w.name!=="open-connect-agents-staging" || w.routes || w.route || w.env || w.workers_dev!==true) process.exit(1)'
-          npm install --no-audit --no-fund
           npm run deploy:staging
           url="https://open-connect-agents-staging.tanauancharles1.workers.dev"
           curl -fsS --max-time 20 --retry 3 "$url/health" | jq -e '.ok == true and .service == "open-connect-agents-staging" and .runtime == "cloudflare-agents-sdk"'

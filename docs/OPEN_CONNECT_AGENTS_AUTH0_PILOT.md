@@ -41,7 +41,7 @@ pilot. A 200 from /health proves bindings are present, not that a user can sign 
    first. On protected main only, configure a GitHub environment named
    open-connect-agents-staging with approved reviewers where available and a
    main-only deployment policy. Set CLOUDFLARE_ACCOUNT_ID as an environment
-   variable and CLOUDFLARE_API_TOKEN as an environment secret using the
+   variable and CLOUDFLARE_API_TOKEN as an environment secret (never as an environment or repository variable) using the
    smallest supported Cloudflare account permissions. Do not paste the token
    into a PR or add it to fork/PR jobs.
 4. Verify /health gives 200 and reports cloudflare-agents-sdk, then
