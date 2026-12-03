@@ -4,7 +4,7 @@ These instructions apply to Copilot and coding agents working in this repository
 
 ## Product and provider boundaries
 
-- Treat `hillstreet-ph/open-connect` as the canonical product repository. Keep projects, credentials, workspaces, deployment permissions, and data isolated by repository.
+- Treat `hillstreet-org/open-connect` as the canonical product repository. Keep projects, credentials, workspaces, deployment permissions, and data isolated by repository.
 - Preserve the currently deployed provider for each service until its replacement has passed a documented staging, compatibility, data-reconciliation, rollback, and production-verification gate. Never infer deployment ownership from a prior chat or plan; inspect the current repository and provider configuration first.
 - Keep Cloudflare responsible for the public edge and Pages. Do not change apex/www routing or expose a new API origin until health, auth, CORS, callbacks, MCP, DNS, TLS, and rollback have been verified.
 - Treat Supabase as the current application identity and transactional-data dependency unless a reviewed migration proves otherwise. Databricks is an analytics/lakehouse destination, not a drop-in transactional database or identity provider. Do not retire Supabase based only on exports or matching row counts.
