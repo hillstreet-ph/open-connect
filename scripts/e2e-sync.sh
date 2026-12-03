@@ -13,8 +13,8 @@ MESSAGE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --base) BASE="$2"; shift 2;;
-    --branch) BRANCH="$2"; shift 2;;
+    --base) BASE="${2:?--base requires a value}"; shift 2;;
+    --branch) BRANCH="${2:?--branch requires a value}"; shift 2;;
     --dry-run) DRY_RUN=1; shift;;
     -h|--help) sed -n '2,3p' "$0"; exit 0;;
     -*) echo "Unknown flag: $1" >&2; exit 2;;
@@ -35,6 +35,11 @@ if [[ -z "$BRANCH" ]]; then
   BRANCH="auto/${SLUG:-change}-$(date +%Y%m%d-%H%M%S)"
 fi
 
+if [[ "$BRANCH" == "$BASE" || "$BRANCH" == "main" || "$BRANCH" == "master" ]]; then
+  echo "Choose a feature branch instead of $BRANCH." >&2
+  exit 2
+fi
+
 run() { if [[ "$DRY_RUN" -eq 1 ]]; then echo "+ $*"; else "$@"; fi; }
 
 echo "== e2e-sync =="
@@ -42,21 +47,23 @@ echo "base:    $BASE"
 echo "branch:  $BRANCH"
 echo "from:    $ORIGINAL_BRANCH"
 
-# Nothing to commit and no unpushed commits on a fresh branch -> stop early.
 if git diff --quiet && git diff --cached --quiet && [[ -z "$(git ls-files --others --exclude-standard)" ]]; then
-  if git rev-parse --verify "origin/$BRANCH" >/dev/null 2>&1; then
-    echo "No local changes; branch origin/$BRANCH already exists. Nothing to sync."
-    exit 0
+  base_ref="refs/remotes/origin/$BASE"
+  branch_ref="refs/heads/$BRANCH"
+  if ! git rev-parse --verify -q "$base_ref" >/dev/null ||
+     ! git rev-parse --verify -q "$branch_ref" >/dev/null ||
+     [[ "$(git rev-list --count "$base_ref..$branch_ref")" == 0 ]]; then
+    echo "No local changes or feature commits to sync." >&2
+    exit 1
   fi
-  echo "No local changes to commit." >&2
-  exit 1
 fi
 
-# Never commit directly onto the base branch: move work onto the feature branch first.
-if [[ "$ORIGINAL_BRANCH" == "$BASE" || "$ORIGINAL_BRANCH" == "main" || "$ORIGINAL_BRANCH" == "master" ]]; then
-  run git switch -c "$BRANCH"
-else
-  run git switch -c "$BRANCH" 2>/dev/null || run git switch "$BRANCH"
+if [[ "$ORIGINAL_BRANCH" != "$BRANCH" ]]; then
+  if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+    run git switch "$BRANCH"
+  else
+    run git switch -c "$BRANCH"
+  fi
 fi
 
 run git add -A
@@ -72,7 +79,9 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   exit 0
 fi
 
-PR_URL="$(gh pr create --base "$BASE" --head "$BRANCH" --title "$MESSAGE" --body "$(cat <<EOF
+PR_URL="$(gh pr list --state open --base "$BASE" --head "$BRANCH" --limit 1 --json url --jq '.[0].url // empty')"
+if [[ -z "$PR_URL" ]]; then
+  PR_URL="$(gh pr create --base "$BASE" --head "$BRANCH" --title "$MESSAGE" --body "$(cat <<EOF
 ## Summary
 
 $MESSAGE
@@ -85,6 +94,7 @@ Automated end-to-end sync via \`scripts/e2e-sync.sh\`.
 Generated with [Devin](https://devin.ai)
 EOF
 )")"
+fi
 echo "PR: $PR_URL"
 
 gh pr merge "$PR_URL" --auto --merge && echo "auto-merge enabled; PR merges when required checks pass"
