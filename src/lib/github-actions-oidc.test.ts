@@ -44,13 +44,16 @@ test("scheduler OIDC accepts only correctly signed main-branch runner identity",
   const previousIdentity = encode({
     ...identity,
     repository: "hillstreet-ph/open-connect",
-    workflow_ref: "hillstreet-ph/open-connect/.github/workflows/scheduler-runner.yml@refs/heads/main",
+    workflow_ref:
+      "hillstreet-ph/open-connect/.github/workflows/scheduler-runner.yml@refs/heads/main",
   });
   const previousInput = new TextEncoder().encode(`${header}.${previousIdentity}`);
   const previousSignature = new Uint8Array(
     await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, previousInput),
   );
-  const previousToken = `${header}.${previousIdentity}.${btoa(String.fromCharCode(...previousSignature))
+  const previousToken = `${header}.${previousIdentity}.${btoa(
+    String.fromCharCode(...previousSignature),
+  )
     .replace(/=/g, "")
     .replace(/\+/g, "-")
     .replace(/\//g, "_")}`;
