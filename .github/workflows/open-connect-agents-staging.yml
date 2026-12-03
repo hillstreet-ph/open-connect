@@ -1,0 +1,99 @@
+name: Open Connect Agents staging
+
+on:
+  pull_request:
+    paths:
+      - 'services/open-connect-agents-pilot/**'
+      - '.github/workflows/open-connect-agents-staging.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Auth0 boundary and agent routing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - name: Test and bundle the SDK worker
+        working-directory: services/open-connect-agents-pilot
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+
+  deploy:
+    name: Deploy the staging-only Worker
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.OPEN_CONNECT_AGENTS_DEPLOYER == 'github-actions'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: open-connect-agents-staging
+    concurrency:
+      group: open-connect-agents-staging-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: services/open-connect-agents-pilot
+    steps:
+      - name: Reject an unencrypted Cloudflare token setting
+        if: ${{ vars.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          echo '::error::Remove CLOUDFLARE_API_TOKEN from GitHub Actions variables. Keep only the encrypted staging environment secret.'
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - name: Install staging dependencies without the deployment credential
+        run: npm install --no-audit --no-fund
+      - name: Deploy and verify staging
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STAGING_ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
+          STAGING_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_ACCESS_CLIENT_SECRET }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set the staging environment variable}"
+          : "${CLOUDFLARE_API_TOKEN:?Set the staging environment secret}"
+          : "${STAGING_ACCESS_CLIENT_ID:?Configure the staging Access service token ID}"
+          : "${STAGING_ACCESS_CLIENT_SECRET:?Configure the staging Access service token secret}"
+          node --input-type=commonjs <<'NODE'
+          const config = require("./wrangler.json");
+          const stagingDomain = "agents-staging.open-connect.site";
+          const [route] = config.routes ?? [];
+          if (
+            config.name !== "open-connect-agents-staging" ||
+            config.workers_dev !== false ||
+            config.preview_urls !== false ||
+            config.route ||
+            config.env ||
+            config.routes?.length !== 1 ||
+            route?.pattern !== stagingDomain ||
+            route?.custom_domain !== true ||
+            config.vars?.PILOT_ORIGIN !== `https://${stagingDomain}`
+          ) {
+            throw new Error("Deploy only to the configured staging custom domain");
+          }
+          NODE
+          npm run deploy:staging
+          url="https://agents-staging.open-connect.site"
+          access_headers=(
+            --header "CF-Access-Client-Id: $STAGING_ACCESS_CLIENT_ID"
+            --header "CF-Access-Client-Secret: $STAGING_ACCESS_CLIENT_SECRET"
+          )
+          curl -fsS --max-time 20 --retry 3 "${access_headers[@]}" "$url/health" | jq -e '.ok == true and .service == "open-connect-agents-staging" and .runtime == "cloudflare-agents-sdk"'
+          curl -sS --max-time 20 "${access_headers[@]}" -o /dev/null -w '%{http_code}' "$url/agent/pilot" | grep -qx 401

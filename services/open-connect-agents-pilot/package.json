@@ -1,0 +1,19 @@
+{
+  "name": "open-connect-agents-pilot",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --test worker.test.mjs sdk.test.mjs",
+    "check": "npm test && wrangler deploy --dry-run --config wrangler.json --outdir .wrangler/sdk-bundle",
+    "deploy:staging": "wrangler deploy --config wrangler.json"
+  },
+  "dependencies": {
+    "agents": "0.34.1"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}
