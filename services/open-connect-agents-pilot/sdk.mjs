@@ -20,9 +20,12 @@ export class OpenConnectAgentPilot extends Agent {
       return created;
     });
 
-    return Response.json({ createdAt }, {
-      headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
-    });
+    return Response.json(
+      { createdAt },
+      {
+        headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
+      },
+    );
   }
 }
 
@@ -31,6 +34,9 @@ export default {
     const response = await gateway.fetch(request, env);
     if (new URL(request.url).pathname !== "/health" || !response.ok) return response;
     const payload = await response.json();
-    return Response.json({ ...payload, runtime: "cloudflare-agents-sdk" }, { headers: response.headers });
+    return Response.json(
+      { ...payload, runtime: "cloudflare-agents-sdk" },
+      { headers: response.headers },
+    );
   },
 };
