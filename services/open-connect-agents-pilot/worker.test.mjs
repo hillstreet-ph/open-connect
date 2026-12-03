@@ -49,6 +49,75 @@ test("users and issuers never share an agent identifier", () => {
   assert.notEqual(agentKey(claims, "pilot"), agentKey({ ...claims, sub: "auth0|b" }, "pilot"));
   assert.notEqual(agentKey(claims, "pilot"), agentKey({ ...claims, iss: "https://other.invalid/" }, "pilot"));
 });
+test("staging gateway enforces scope before lookup and forwards only a fresh internal GET", async () => {
+  const gatewayIssuer = "https://gateway-test.auth0.com/";
+  const gatewayNow = Math.floor(Date.now() / 1000);
+  const gatewayClaims = {
+    iss: gatewayIssuer,
+    aud: [audience],
+    azp: client,
+    sub: "auth0|gateway-user",
+    iat: gatewayNow - 5,
+    exp: gatewayNow + 300,
+    scope: "read:agent",
+  };
+  const gatewayJwk = { ...await crypto.subtle.exportKey("jwk", keys.publicKey), kid: "test", alg: "RS256" };
+  const env = {
+    PILOT_ORIGIN: "https://staging.example",
+    AUTH0_ISSUER: gatewayIssuer,
+    AUTH0_AUDIENCE: audience,
+    AUTH0_CLIENT_ID: client,
+  };
+  const lookups = [];
+  const forwarded = [];
+  env.AGENT = {
+    idFromName(name) {
+      lookups.push(name);
+      return { key: name };
+    },
+    get(id) {
+      return {
+        async fetch(...args) {
+          forwarded.push({ id, args });
+          return Response.json({ ok: true });
+        },
+      };
+    },
+  };
+  const originalFetch = globalThis.fetch;
+  const jwksRequests = [];
+  globalThis.fetch = async (input, init) => {
+    jwksRequests.push({ input, init });
+    assert.equal(input, gatewayIssuer + ".well-known/jwks.json");
+    assert.equal(init.redirect, "error");
+    return Response.json({ keys: [gatewayJwk] });
+  };
+  const get = (path, token) => worker.fetch(new Request(env.PILOT_ORIGIN + path, {
+    headers: {
+      authorization: "Bearer " + token,
+      "x-caller-secret": "must-not-be-forwarded",
+    },
+  }), env);
+
+  try {
+    const missingScope = await sign({ ...gatewayClaims, scope: "profile" });
+    const denied = await get("/agent/pilot", missingScope);
+    assert.equal(denied.status, 403);
+    assert.deepEqual(lookups, []);
+    assert.deepEqual(forwarded, []);
+
+    const valid = await get("/agent/pilot", await sign(gatewayClaims));
+    assert.equal(valid.status, 200);
+    assert.equal(jwksRequests.length, 1);
+    assert.deepEqual(lookups, [agentKey(gatewayClaims, "pilot")]);
+    assert.equal(forwarded.length, 1);
+    assert.equal(forwarded[0].id.key, agentKey(gatewayClaims, "pilot"));
+    assert.equal(forwarded[0].args.length, 1);
+    assert.equal(forwarded[0].args[0], "https://open-connect-agent.internal/");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 test("staging route rejects missing or malformed tokens before reaching storage", async () => {
   const env = { PILOT_ORIGIN: "https://staging.example", AUTH0_ISSUER: issuer, AUTH0_AUDIENCE: audience, AUTH0_CLIENT_ID: client,
     AGENT: { idFromName() { throw Error("must not reach storage"); } } };
