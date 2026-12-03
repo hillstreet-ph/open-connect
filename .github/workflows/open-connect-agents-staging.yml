@@ -67,8 +67,25 @@ jobs:
           set -euo pipefail
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the staging environment variable}"
           : "${CLOUDFLARE_API_TOKEN:?Set the staging environment secret}"
-          node -e 'const w=require("./wrangler.json"); if(w.name!=="open-connect-agents-staging" || w.routes || w.route || w.env || w.workers_dev!==true) process.exit(1)'
+          node --input-type=commonjs <<'NODE'
+          const config = require("./wrangler.json");
+          const stagingDomain = "agents-staging.open-connect.site";
+          const [route] = config.routes ?? [];
+          if (
+            config.name !== "open-connect-agents-staging" ||
+            config.workers_dev !== false ||
+            config.preview_urls !== false ||
+            config.route ||
+            config.env ||
+            config.routes?.length !== 1 ||
+            route?.pattern !== stagingDomain ||
+            route?.custom_domain !== true ||
+            config.vars?.PILOT_ORIGIN !== `https://${stagingDomain}`
+          ) {
+            throw new Error("Deploy only to the configured staging custom domain");
+          }
+          NODE
           npm run deploy:staging
-          url="https://open-connect-agents-staging.tanauancharles1.workers.dev"
+          url="https://agents-staging.open-connect.site"
           curl -fsS --max-time 20 --retry 3 "$url/health" | jq -e '.ok == true and .service == "open-connect-agents-staging" and .runtime == "cloudflare-agents-sdk"'
           curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/agent/pilot" | grep -qx 401
