@@ -45,6 +45,15 @@ roles, and data. Nothing is merged into a second account.
   toast (for example "already connected to a different account").
 - The redirect target must stay on the allow list: `https://open-connect.site/settings`.
 
+## Sign in with Auth0 using an existing account
+
+1. Create a production Auth0 Regular Web Application restricted to the intended database or enterprise connection. Copy the exact callback URL shown by Supabase when adding the custom provider into Auth0's Allowed Callback URLs and confirm that the intended account has a verified email. Keep the client secret in provider configuration.
+2. In Supabase Authentication → Providers, create the OIDC provider `custom:auth0` from the production Auth0 issuer and application credentials. Keep the app redirect allowlist scoped to the production `/auth` and `/settings` URLs. Enable Manual Linking for the authenticated settings flow.
+3. Set the public Cloudflare Pages build flag `VITE_AUTH0_SIGN_IN_ENABLED=true` and rebuild. Sign in to the existing Open Connect account and choose **Settings → Security & login → Connected accounts → Auth0 → Connect**. Complete Auth0 sign-in and confirm that the Auth0 identity is linked.
+4. In a separate private window, choose **Continue with Auth0** at `/auth?returnTo=%2Fdashboard`. Confirm the same Supabase user ID, dashboard, owner permissions, and existing organization data. Only consider disabling the previous sign-in method after this verification and a tested rollback.
+
+The OIDC connection changes the sign-in provider while Supabase continues to issue the application session and enforce the existing ownership policies. Use separate provider applications and credentials for preview deployments.
+
 ## Make tanauancharles1@gmail.com platform Owner
 
 After the user exists in `auth.users` (sign up once with email or GitHub):

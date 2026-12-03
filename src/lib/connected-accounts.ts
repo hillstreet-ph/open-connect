@@ -6,7 +6,9 @@
  * provider redirect errors, without any DOM or network access.
  */
 
-export type ConnectableProvider = "google" | "github";
+export const AUTH0_PROVIDER = "custom:auth0";
+
+export type ConnectableProvider = "google" | "github" | typeof AUTH0_PROVIDER;
 
 export type ProviderMeta = {
   id: ConnectableProvider;
@@ -25,6 +27,11 @@ export const CONNECTABLE_PROVIDERS: readonly ProviderMeta[] = [
     id: "github",
     label: "GitHub",
     description: "Sign in with the GitHub account you already use.",
+  },
+  {
+    id: AUTH0_PROVIDER,
+    label: "Auth0",
+    description: "Link your Auth0 identity to this Open Connect account.",
   },
 ];
 
@@ -52,8 +59,10 @@ export type ConnectedAccount<T extends IdentityLike = IdentityLike> = {
   identity: T | null;
 };
 
-export function connectableProviderIds(): ConnectableProvider[] {
-  return CONNECTABLE_PROVIDERS.map((provider) => provider.id);
+export function connectableProviderIds(auth0Enabled = false): ConnectableProvider[] {
+  return CONNECTABLE_PROVIDERS.filter(({ id }) => id !== AUTH0_PROVIDER || auth0Enabled).map(
+    ({ id }) => id,
+  );
 }
 
 export function providerLabel(provider: string): string {
@@ -95,10 +104,14 @@ export function isProviderLinked(
  */
 export function buildConnectedAccounts<T extends IdentityLike>(
   identities: T[] | null | undefined,
+  auth0Enabled = false,
 ): ConnectedAccount<T>[] {
   const list = identities ?? [];
   const unlinkable = list.length > 1;
-  return CONNECTABLE_PROVIDERS.map((provider) => {
+  const providers = CONNECTABLE_PROVIDERS.filter(
+    ({ id }) => id !== AUTH0_PROVIDER || auth0Enabled || isProviderLinked(list, id),
+  );
+  return providers.map((provider) => {
     const identity = list.find((candidate) => candidate.provider === provider.id) ?? null;
     return {
       provider: provider.id,

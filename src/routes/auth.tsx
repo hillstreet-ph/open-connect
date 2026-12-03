@@ -10,9 +10,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 import { safeAuthReturn } from "@/lib/auth-return";
 import {
+  AUTH0_PROVIDER,
   clearAuthCallbackError,
   describeLinkError,
   parseAuthCallbackError,
+  providerLabel,
+  type ConnectableProvider,
 } from "@/lib/connected-accounts";
 
 type AuthMode = "signin" | "signup" | "reset" | "update_password";
@@ -140,7 +143,7 @@ function AuthPage({
     }
   }
 
-  async function handleOAuth(provider: "github" | "google") {
+  async function handleOAuth(provider: ConnectableProvider) {
     setBusy(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -155,7 +158,7 @@ function AuthPage({
       setBusy(false);
       const raw = error instanceof Error ? error.message : String(error);
       const hint = /provider is not enabled|Unsupported provider|validation_failed/i.test(raw)
-        ? ` ${provider === "github" ? "GitHub" : "Google"} is not enabled in Supabase Auth → Providers. Use email/password or enable the provider (see docs/OWNER_AND_AUTH.md).`
+        ? ` ${providerLabel(provider)} is not enabled in Supabase Auth → Providers. Use email/password or enable the provider (see docs/OWNER_AND_AUTH.md).`
         : "";
       toast.error(`${raw}${hint}`);
     }
@@ -271,6 +274,16 @@ function AuthPage({
                 <span className="h-px flex-1 bg-border" />
               </div>
               <div className="space-y-2">
+                {mode === "signin" && import.meta.env["VITE_AUTH0_SIGN_IN_ENABLED"] === "true" ? (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => handleOAuth(AUTH0_PROVIDER)}
+                    disabled={busy}
+                  >
+                    Continue with Auth0
+                  </Button>
+                ) : null}
                 <Button
                   variant="outline"
                   className="w-full"
