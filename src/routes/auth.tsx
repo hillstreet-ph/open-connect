@@ -36,11 +36,15 @@ export const Route = createFileRoute("/auth")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: AuthPage,
+  component: AuthRoute,
 });
 
-function AuthPage() {
-  const { mode: initialMode, returnTo = "/dashboard" } = Route.useSearch();
+function AuthRoute() {
+  const { mode, returnTo = "/dashboard" } = Route.useSearch();
+  return <AuthPage key={mode ?? "signin"} initialMode={mode} returnTo={returnTo} />;
+}
+
+function AuthPage({ initialMode, returnTo }: { initialMode?: AuthMode; returnTo: string }) {
   const [mode, setMode] = useState<AuthMode>(initialMode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,9 +54,6 @@ function AuthPage() {
   const recoveryPending = useRef(initialMode === "update_password");
 
   useEffect(() => {
-    setMode(initialMode ?? "signin");
-    recoveryPending.current = initialMode === "update_password";
-
     const callbackError = parseAuthCallbackError(window.location.href);
     if (callbackError) {
       window.history.replaceState(
