@@ -74,9 +74,7 @@ function AuthPage() {
       if (
         event === "SIGNED_IN" &&
         session &&
-        !recoveryPending.current &&
-        mode !== "update_password" &&
-        mode !== "reset"
+        !recoveryPending.current
       ) {
         window.location.assign(returnTo);
       }
@@ -85,19 +83,16 @@ function AuthPage() {
     void supabase.auth.getSession().then(({ data }) => {
       if (
         data.session &&
-        !recoveryPending.current &&
-        mode !== "update_password" &&
-        mode !== "reset"
+        !recoveryPending.current
       ) {
         window.location.assign(returnTo);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [initialMode, mode, returnTo]);
+  }, [initialMode, returnTo]);
 
   async function handleSubmit(event: React.FormEvent) {
-    event.preventEvent?.();
     event.preventDefault();
     setBusy(true);
     try {
