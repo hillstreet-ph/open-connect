@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, writeFile, chmod, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -27,7 +28,7 @@ test(
     const token = "fixture-bridge-token-with-at-least-32-characters";
     const processHandle = spawn(
       process.execPath,
-      [new URL("server.mjs", import.meta.url).pathname],
+      [fileURLToPath(new URL("server.mjs", import.meta.url))],
       {
         env: {
           PATH: process.env.PATH,
