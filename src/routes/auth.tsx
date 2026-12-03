@@ -44,7 +44,13 @@ function AuthRoute() {
   return <AuthPage key={mode ?? "signin"} initialMode={mode} returnTo={returnTo} />;
 }
 
-function AuthPage({ initialMode, returnTo }: { initialMode?: AuthMode; returnTo: string }) {
+function AuthPage({
+  initialMode,
+  returnTo,
+}: {
+  initialMode: AuthMode | undefined;
+  returnTo: string;
+}) {
   const [mode, setMode] = useState<AuthMode>(initialMode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
