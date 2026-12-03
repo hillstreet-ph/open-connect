@@ -63,6 +63,8 @@ function AuthPage() {
       toast.error(describeLinkError(callbackError));
     }
 
+    const shouldRedirect = () => initialMode !== "reset" && !recoveryPending.current;
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
@@ -71,20 +73,13 @@ function AuthPage() {
         setMode("update_password");
         return;
       }
-      if (
-        event === "SIGNED_IN" &&
-        session &&
-        !recoveryPending.current
-      ) {
+      if (event === "SIGNED_IN" && session && shouldRedirect()) {
         window.location.assign(returnTo);
       }
     });
 
     void supabase.auth.getSession().then(({ data }) => {
-      if (
-        data.session &&
-        !recoveryPending.current
-      ) {
+      if (data.session && shouldRedirect()) {
         window.location.assign(returnTo);
       }
     });
