@@ -25,18 +25,29 @@ export async function authenticateHillStreetMcp(
     });
     if (
       payload["client_id"] !== clientId ||
-      typeof payload["sid"] !== "string" || !payload["sid"] || payload["cnf"] !== undefined ||
+      typeof payload["sid"] !== "string" ||
+      !payload["sid"] ||
+      payload["cnf"] !== undefined ||
       typeof payload.sub !== "string" ||
       typeof payload["scope"] !== "string" ||
       !payload["scope"].split(/\s+/).includes("mcp:connect")
-    ) return null;
+    )
+      return null;
 
     const links: unknown = JSON.parse(accountLinks);
-    if (!links || typeof links !== "object" || Array.isArray(links) || !Object.hasOwn(links, payload.sub)) {
+    if (
+      !links ||
+      typeof links !== "object" ||
+      Array.isArray(links) ||
+      !Object.hasOwn(links, payload.sub)
+    ) {
       return null;
     }
     const userId = (links as Record<string, unknown>)[payload.sub];
-    if (typeof userId !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(userId)) {
+    if (
+      typeof userId !== "string" ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(userId)
+    ) {
       return null;
     }
     return {

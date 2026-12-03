@@ -11,13 +11,23 @@ const links = JSON.stringify({ "test-subject": userId });
 
 async function authenticate(overrides = {}, requestUrl = resource, configuredLinks = links) {
   const jwt = await new SignJWT({
-    iss: issuer, aud: resource, sub: "test-subject", scope: "mcp:connect control:write",
-    client_id: "test-client", sid: "test-session", exp: Math.floor(Date.now() / 1000) + 60,
+    iss: issuer,
+    aud: resource,
+    sub: "test-subject",
+    scope: "mcp:connect control:write",
+    client_id: "test-client",
+    sid: "test-session",
+    exp: Math.floor(Date.now() / 1000) + 60,
     ...overrides,
-  }).setProtectedHeader({ alg: "EdDSA", typ: "at+jwt" }).setIssuedAt().sign(privateKey);
+  })
+    .setProtectedHeader({ alg: "EdDSA", typ: "at+jwt" })
+    .setIssuedAt()
+    .sign(privateKey);
   return authenticateHillStreetMcp(
     new Request(requestUrl, { headers: { authorization: "Bearer " + jwt } }),
-    "test-client", configuredLinks, async () => publicKey,
+    "test-client",
+    configuredLinks,
+    async () => publicKey,
   );
 }
 
@@ -29,9 +39,15 @@ test("maps the signed subject to an explicitly linked user with MCP scope only",
 
 test("rejects wrong issuer, audience, client, scope, or expiration", async () => {
   for (const claim of [
-    { iss: "https://other.example" }, { aud: "https://other.example" },
-    { client_id: "other" }, { sid: undefined }, { cnf: { jkt: "example" } }, { scope: "openid" }, { exp: 1 },
-  ]) assert.equal(await authenticate(claim), null);
+    { iss: "https://other.example" },
+    { aud: "https://other.example" },
+    { client_id: "other" },
+    { sid: undefined },
+    { cnf: { jkt: "example" } },
+    { scope: "openid" },
+    { exp: 1 },
+  ])
+    assert.equal(await authenticate(claim), null);
 });
 
 test("rejects unlinked subjects and tokens sent outside the MCP route", async () => {
