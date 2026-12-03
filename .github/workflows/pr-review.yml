@@ -8,7 +8,7 @@ on:
 jobs:
   review:
     name: Automated review checklist
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     permissions:
       pull-requests: write
       contents: read

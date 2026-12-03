@@ -54,7 +54,7 @@ jobs:
     name: Auto-fix formatting and lint issues
     # Same-repo PRs only: never push with repository credentials to a fork.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:
       - name: Checkout PR head
@@ -101,6 +101,7 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPOSITORY: ${{ github.repository }}
+          CAN_RETRIGGER_CI: ${{ secrets.AUTOMATION_TOKEN != '' }}
         run: |
           set -euo pipefail
           git config user.name "open-connect-autofixer[bot]"
@@ -112,6 +113,11 @@ jobs:
             # step proved lint is already clean.
             echo "No automatic fixes required (lint already clean)."
             exit 0
+          fi
+
+          if [[ "$CAN_RETRIGGER_CI" != true ]]; then
+            echo "::error::Configure AUTOMATION_TOKEN before pushing fixes so GitHub starts fresh PR validation."
+            exit 1
           fi
 
           git commit -m "style: apply automatic formatting and lint fixes"
@@ -136,7 +142,7 @@ jobs:
   auto-update-and-merge:
     name: Update branches and enable auto-merge
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
       - name: Update PR branches and enable auto-merge
