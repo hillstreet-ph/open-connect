@@ -5,6 +5,7 @@ import {
   ensureOpenConnectLakehouse,
   upsertDatabricksRows,
 } from "@/lib/databricks.server";
+import { fetchSupabaseReadonlyRows } from "@/lib/supabase.readonly.server";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -29,35 +30,20 @@ export const Route = createFileRoute("/api/v1/databricks")({
         if (!authorized(request)) return json({ error: "Unauthorized" }, 401);
         if (!databricksConfig().configured)
           return json({ error: "Databricks is not configured" }, 503);
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        await ensureOpenConnectLakehouse();
 
-        const [memory, knowledge, resources] = await Promise.all([
-          supabaseAdmin
-            .from("memory_records")
-            .select(
-              "id,user_id,project_id,title,content,memory_type,importance,pinned,tags,expires_at,created_at,updated_at",
-            )
-            .order("updated_at", { ascending: false })
-            .limit(1000),
-          supabaseAdmin
-            .from("knowledge_items")
-            .select(
-              "id,user_id,project_id,title,content,source_type,source_url,mime_type,status,tags,created_at,updated_at",
-            )
-            .order("updated_at", { ascending: false })
-            .limit(1000),
-          supabaseAdmin
-            .from("resources")
-            .select(
-              "id,slug,name,description,resource_type,category_slug,license,verified,published,source,updated_at",
-            )
-            .order("updated_at", { ascending: false })
-            .limit(1000),
+        const [memoryData, knowledgeData, resourcesData] = await Promise.all([
+          fetchSupabaseReadonlyRows("memory_records"),
+          fetchSupabaseReadonlyRows("knowledge_items"),
+          fetchSupabaseReadonlyRows("resources"),
         ]);
-        const error = memory.error || knowledge.error || resources.error;
-        if (error) return json({ error: "Supabase export failed" }, 502);
+        if ("error" in memoryData || "error" in knowledgeData || "error" in resourcesData) {
+          const details = [memoryData, knowledgeData, resourcesData].flatMap((result) =>
+            "error" in result ? [result.error] : [],
+          );
+          return json({ error: `Supabase export failed: ${details.join("; ")}` }, 502);
+        }
 
+        await ensureOpenConnectLakehouse();
         const [memoryRecords, knowledgeItems, resourceRecords] = await Promise.all([
           upsertDatabricksRows(
             {
@@ -78,7 +64,7 @@ export const Route = createFileRoute("/api/v1/databricks")({
                 "updated_at",
               ],
             },
-            (memory.data ?? []) as Array<Record<string, unknown>>,
+            memoryData.rows,
           ),
           upsertDatabricksRows(
             {
@@ -99,7 +85,7 @@ export const Route = createFileRoute("/api/v1/databricks")({
                 "updated_at",
               ],
             },
-            (knowledge.data ?? []) as Array<Record<string, unknown>>,
+            knowledgeData.rows,
           ),
           upsertDatabricksRows(
             {
@@ -118,9 +104,10 @@ export const Route = createFileRoute("/api/v1/databricks")({
                 "updated_at",
               ],
             },
-            (resources.data ?? []) as Array<Record<string, unknown>>,
+            resourcesData.rows,
           ),
         ]);
+
         return json({ ok: true, memoryRecords, knowledgeItems, resources: resourceRecords });
       },
     },
