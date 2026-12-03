@@ -15,7 +15,7 @@ sbx kit push ./toolkits/docker-sandbox-validation YOUR_DOCKERHUB_NAMESPACE/open-
 sbx --cloud run YOUR_DOCKERHUB_NAMESPACE/open-connect-validation
 ```
 
-Inside the sandbox, use the full commit you want to validate. From the Open Connect checkout, run `bash toolkits/docker-sandbox-validation/validate.sh --build`. For a branch without the kit, preserve a copy of the script from the kit branch before changing revisions, then invoke that copy from the target checkout. The script prints the commit SHA and exits on failure. Omit `--build` to run focused validation only.
+Inside the sandbox, use the full commit you want to validate. From the Open Connect checkout, run `bash toolkits/docker-sandbox-validation/validate.sh --build`. For a branch without the kit, copy the script out before checking out the target branch: `cp toolkits/docker-sandbox-validation/validate.sh /tmp/validate.sh`, then `git checkout <branch>`, then `bash /tmp/validate.sh --build`. The script prints the commit SHA and exits on failure. Omit `--build` to run focused validation only.
 
 The kit requires an authorized checkout for this private repository. Keep the credential-bearing MCP gateway URL out of this kit. Docker cloud compute has its own metering. Sandbox output provides independent evidence for reviewers, while GitHub continues to enforce its configured checks and merge rules.
 
