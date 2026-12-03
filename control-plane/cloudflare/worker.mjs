@@ -82,7 +82,15 @@ export class OpenConnectApi extends DurableObject {
     url.host = "container";
     const forwarded = new Request(url, request);
     forwarded.headers.delete("host");
-    return container.getTcpPort(8080).fetch(forwarded);
+    try {
+      return await container.getTcpPort(8080).fetch(forwarded);
+    } catch {
+      this.ready = false;
+      return new Response("API container unavailable", {
+        status: 503,
+        headers: { "cache-control": "no-store" },
+      });
+    }
   }
 }
 
