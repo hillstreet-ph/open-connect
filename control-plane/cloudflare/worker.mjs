@@ -41,10 +41,11 @@ export class OpenConnectApi extends DurableObject {
     }
 
     const port = container.getTcpPort(8080);
+    const healthPath = this.env["OC_API_HEALTH_PATH"] ?? "/healthz";
     const deadline = Date.now() + 30_000;
     while (Date.now() < deadline) {
       try {
-        const response = await port.fetch("http://container/healthz", {
+        const response = await port.fetch(new URL(healthPath, "http://container"), {
           signal: AbortSignal.timeout(1000),
         });
         await response.body?.cancel();
