@@ -1,4 +1,4 @@
-name: Merger — development to main
+name: Promotion — development to staging
 
 on:
   workflow_run:
@@ -6,20 +6,10 @@ on:
     types: [completed]
     branches: [development]
   workflow_dispatch:
-    inputs:
-      force:
-        description: "Create PR even if checks pending"
-        required: false
-        default: "false"
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
-  checks: read
-
-# Policy: open/update promotion PR only.
-# Do NOT auto-merge to main — branch protection requires "Build & validate".
-# Human or explicit merge after required checks.
 
 jobs:
   promote:
@@ -40,68 +30,37 @@ jobs:
           app-id: ${{ secrets.OPEN_CONNECT_GITHUB_APP_ID }}
           private-key: ${{ secrets.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY }}
 
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token || github.token }}
-
-      - name: Ensure development exists
-        run: |
-          git fetch origin development:development 2>/dev/null || git branch development origin/main
-          git push origin development 2>/dev/null || true
-
       - name: Create or update promotion PR (no auto-merge)
         uses: actions/github-script@v9
         with:
           github-token: ${{ steps.app-token.outputs.token || github.token }}
           script: |
-            const base = 'main';
+            const base = 'staging';
             const head = 'development';
-            const title = 'chore: promote development → main';
-            const body = [
-              '## Promotion PR',
-              '',
-              'Automated open from `development` after CI — Validator succeeds.',
-              '',
-              '**Does not auto-merge.** Merge only after required check **Build & validate** is green.',
-              '',
-              '- Prefer squash merge',
-              '- See docs/audits/ci-workflow-diff.md',
-            ].join('\n');
-            const { data: prs } = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              head: `${context.repo.owner}:${head}`,
-              base
+            const repository = { owner: context.repo.owner, repo: context.repo.repo };
+            const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+              ...repository,
+              basehead: `${base}...${head}`,
             });
-            let pr = prs[0];
-            if (!pr) {
-              try {
-                const { data } = await github.rest.pulls.create({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  title,
-                  head,
-                  base,
-                  body
-                });
-                pr = data;
-                core.info(`Created PR #${pr.number}`);
-              } catch (e) {
-                core.warning(String(e));
-                return;
-              }
-            } else {
-              core.info(`Existing PR #${pr.number}`);
-              try {
-                await github.rest.pulls.update({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: pr.number,
-                  body
-                });
-              } catch (e) {
-                core.warning('Could not update PR body: ' + e.message);
-              }
+            if (comparison.ahead_by === 0) {
+              core.info('No development commits to promote.');
+              return;
             }
+            const { data: prs } = await github.rest.pulls.list({
+              ...repository,
+              state: 'open',
+              head: `${repository.owner}:${head}`,
+              base,
+            });
+            if (prs.length) {
+              core.info(`Existing promotion PR #${prs[0].number}`);
+              return;
+            }
+            const { data: pr } = await github.rest.pulls.create({
+              ...repository,
+              head,
+              base,
+              title: 'chore: promote development → staging',
+              body: 'Review the candidate and require Build & validate before merging. Use a merge commit to preserve promotion history.',
+            });
+            core.info(`Created promotion PR #${pr.number}`);
