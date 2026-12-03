@@ -26,6 +26,7 @@
 // GitHub. --publish requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   INDEX_FILE,
   REQUIRED_POLICY,
@@ -551,7 +552,7 @@ async function main() {
   console.log(JSON.stringify({ mode: "drift", drifted, ...catalog.counts }));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch((error) => {
     console.error(error.message);
     process.exit(1);
