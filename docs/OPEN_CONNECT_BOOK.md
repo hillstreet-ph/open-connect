@@ -19,4 +19,4 @@ Use the existing MCP entry point at `https://open-connect.site/mcp` where config
 
 ## Status and support
 
-The status service checks public reachability of the website, control-plane API, and MCP discovery. Check the JSON output at `/api/status`. Report documentation and public product issues through [GitHub](https://github.com/hillstreet-ph/open-connect/issues). Keep credentials and customer data out of public issues.
+The status service checks public reachability of the website, control-plane API, and MCP discovery. Check the JSON output at `/api/status`. Report documentation and public product issues through [GitHub](https://github.com/hillstreet-org/open-connect/issues). Keep credentials and customer data out of public issues.
