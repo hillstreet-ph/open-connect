@@ -44,10 +44,10 @@ export async function verifySchedulerOidc(
       !claims.iat ||
       claims.iat > nowSeconds + 60 ||
       claims.iat < nowSeconds - 600 ||
-      claims.repository !== "hillstreet-ph/open-connect" ||
+      claims.repository !== "hillstreet-org/open-connect" ||
       claims.ref !== "refs/heads/main" ||
       claims.workflow_ref !==
-        "hillstreet-ph/open-connect/.github/workflows/scheduler-runner.yml@refs/heads/main"
+        "hillstreet-org/open-connect/.github/workflows/scheduler-runner.yml@refs/heads/main"
     )
       return false;
 
