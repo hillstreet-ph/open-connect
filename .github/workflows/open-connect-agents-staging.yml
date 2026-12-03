@@ -62,11 +62,15 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STAGING_ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
+          STAGING_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_ACCESS_CLIENT_SECRET }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
           set -euo pipefail
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the staging environment variable}"
           : "${CLOUDFLARE_API_TOKEN:?Set the staging environment secret}"
+          : "${STAGING_ACCESS_CLIENT_ID:?Configure the staging Access service token ID}"
+          : "${STAGING_ACCESS_CLIENT_SECRET:?Configure the staging Access service token secret}"
           node --input-type=commonjs <<'NODE'
           const config = require("./wrangler.json");
           const stagingDomain = "agents-staging.open-connect.site";
@@ -87,5 +91,9 @@ jobs:
           NODE
           npm run deploy:staging
           url="https://agents-staging.open-connect.site"
-          curl -fsS --max-time 20 --retry 3 "$url/health" | jq -e '.ok == true and .service == "open-connect-agents-staging" and .runtime == "cloudflare-agents-sdk"'
-          curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/agent/pilot" | grep -qx 401
+          access_headers=(
+            --header "CF-Access-Client-Id: $STAGING_ACCESS_CLIENT_ID"
+            --header "CF-Access-Client-Secret: $STAGING_ACCESS_CLIENT_SECRET"
+          )
+          curl -fsS --max-time 20 --retry 3 "${access_headers[@]}" "$url/health" | jq -e '.ok == true and .service == "open-connect-agents-staging" and .runtime == "cloudflare-agents-sdk"'
+          curl -sS --max-time 20 "${access_headers[@]}" -o /dev/null -w '%{http_code}' "$url/agent/pilot" | grep -qx 401
