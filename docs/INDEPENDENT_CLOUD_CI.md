@@ -6,6 +6,8 @@ The GitHub Actions validator and a cloud Linux runner use the same `scripts/vali
 
 Use a disposable Linux VM with Git, Bash, Bun, Node.js, npm, Python 3, Docker, and the Chromium runtime dependencies used by the Playwright tests. The database tests start Postgres through Docker. Verify the selected instance and storage are within the cloud provider's free allowance before provisioning. Cloudflare Workers can support dispatch or monitoring, while the Linux VM runs validation.
 
+Install PyYAML for the Python interpreter that runs validation. For a host using a virtual environment, activate it and run `python3 -m pip install PyYAML`. Verify the dependency with `python3 -c 'import yaml'`.
+
 ## Validate a pull request
 
 1. Resolve the PR number, head SHA, base SHA, and synthetic merge SHA from GitHub. Confirm the candidate and base still match the PR before publishing results.

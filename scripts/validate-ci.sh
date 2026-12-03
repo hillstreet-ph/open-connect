@@ -18,6 +18,10 @@ fi
 for tool in bun node npm python3 docker; do
   command -v "$tool" >/dev/null || { printf 'Missing tool: %s\n' "$tool" >&2; exit 2; }
 done
+python3 -c 'import yaml' 2>/dev/null || {
+  printf '%s\n' 'Missing PyYAML for python3. See docs/INDEPENDENT_CLOUD_CI.md.' >&2
+  exit 2
+}
 docker info >/dev/null
 printf 'Validating commit %s\n' "$1"
 
