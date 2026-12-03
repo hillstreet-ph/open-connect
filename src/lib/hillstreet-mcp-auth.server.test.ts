@@ -34,6 +34,7 @@ async function authenticate(overrides = {}, requestUrl = resource, configuredLin
 test("maps the signed subject to an explicitly linked user with MCP scope only", async () => {
   const result = await authenticate();
   assert.equal(result?.userId, userId);
+  assert.equal(result?.apiKeyId, null);
   assert.deepEqual(result?.scopes, ["mcp:connect"]);
 });
 
@@ -54,4 +55,9 @@ test("rejects unlinked subjects and tokens sent outside the MCP route", async ()
   assert.equal(await authenticate({ sub: "another-user" }), null);
   assert.equal(await authenticate({}, "https://open-connect.site/api/v1"), null);
   assert.equal(await authenticate({}, resource, '{"test-subject":"bad-id"}'), null);
+});
+
+test("accepts query parameters on the configured resource and rejects preview hosts", async () => {
+  assert.equal((await authenticate({}, resource + "?transport=http"))?.userId, userId);
+  assert.equal(await authenticate({}, "https://preview.example/mcp"), null);
 });

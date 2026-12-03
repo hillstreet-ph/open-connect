@@ -2,7 +2,8 @@ import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 import type { AuthedKey } from "./gateway.server";
 
 const issuer = "https://id.hillstreet.space/api/auth";
-const audience = "https://open-connect.site/mcp";
+const resource = new URL("https://open-connect.site/mcp");
+const audience = resource.href;
 const keys = createRemoteJWKSet(new URL(issuer + "/jwks"), { timeoutDuration: 3000 });
 
 export async function authenticateHillStreetMcp(
@@ -11,7 +12,14 @@ export async function authenticateHillStreetMcp(
   accountLinks = process.env["HILLSTREET_MCP_ACCOUNT_LINKS"],
   verifier: JWTVerifyGetKey = keys,
 ): Promise<AuthedKey | null> {
-  if (!clientId || !accountLinks || request.url !== audience) return null;
+  const url = new URL(request.url);
+  if (
+    !clientId ||
+    !accountLinks ||
+    url.origin !== resource.origin ||
+    url.pathname !== resource.pathname
+  )
+    return null;
   const raw = request.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!raw || raw.length > 8192 || raw.split(".").length !== 3) return null;
   try {
@@ -52,6 +60,7 @@ export async function authenticateHillStreetMcp(
     }
     return {
       id: "hillstreet:" + payload.sub,
+      apiKeyId: null,
       userId,
       scopes: ["mcp:connect"],
       organizationId: null,

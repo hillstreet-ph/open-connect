@@ -278,6 +278,7 @@ export function generateKey(modelOnly = false): { raw: string; hash: string; pre
 
 export type AuthedKey = {
   id: string;
+  apiKeyId?: null;
   userId: string;
   scopes: string[];
   organizationId: string | null;
@@ -328,7 +329,7 @@ export async function logGatewayRequest(entry: {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("gateway_requests").insert({
-      api_key_id: entry.key.id,
+      api_key_id: entry.key.apiKeyId === null ? null : entry.key.id,
       user_id: entry.key.userId,
       endpoint: entry.endpoint,
       model: entry.model ?? null,
