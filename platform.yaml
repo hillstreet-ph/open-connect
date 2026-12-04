@@ -4,6 +4,8 @@ project:
   repository: hillstreet-ph/open-connect
   owner: hillstreet-ph
   product_role: control-plane
+  application: open-connect-app
+  package_namespace: '@hillstreet-ph/open-connect'
 
 commands:
   install: bun install --frozen-lockfile
@@ -13,6 +15,8 @@ commands:
 
 release:
   source_branch: main
+  production_environment: production
+  development_environment: dev-production
   identifier: semver-plus-git-sha
   production_approval_required: true
   hourly_audit: .github/workflows/hourly-autonomous-audit.yml
@@ -79,3 +83,25 @@ secrets:
     - SENTRY_DSN
     - SENTRY_AUTH_TOKEN
     - ZEABUR_TOKEN
+
+
+# Hostnames under planned_routes are targets for a verified service cutover.
+# The active MCP endpoint and its OAuth issuer are intentionally recorded independently.
+routing:
+  active:
+    website: https://open-connect.site
+    website_redirect: https://www.open-connect.site
+    api_dns: https://api.open-connect.site
+    mcp: https://open-connect.site/mcp
+    mcp_oauth_issuer: https://open-connect.site
+  planned_routes:
+    APP_URL: https://app.open-connect.site
+    ADMIN_URL: https://admin.open-connect.site
+    API_URL: https://api.open-connect.site
+    MCP_URL: https://mcp.open-connect.site/mcp
+    AUTH_URL: https://auth.open-connect.site
+    DOCS_URL: https://docs.open-connect.site
+    STATUS_URL: https://status.open-connect.site
+    WEBHOOK_URL: https://hooks.open-connect.site
+    AI_GATEWAY_URL: https://ai.open-connect.site
+    DEV_URL: https://dev.open-connect.site

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "canonical_repository": "hillstreet-org/open-connect",
+  "canonical_owner": "hillstreet-org",
+  "default_branch": "main",
+  "production_domain": "open-connect.site",
+  "required_repository_secrets": [
+    "VITE_SUPABASE_PUBLISHABLE_KEY"
+  ],
+  "conditional_repository_secrets": [
+    "AUTOMATION_TOKEN",
+    "DOCKERHUB_USERNAME",
+    "DOCKERHUB_TOKEN",
+    "OPEN_CONNECT_GITHUB_APP_ID",
+    "OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY"
+  ],
+  "required_environments": [
+    "container-publish"
+  ],
+  "container_image": "hillstreet/open-connect",
+  "branch_flow": [
+    "feature/* -> development",
+    "development -> staging",
+    "staging -> main"
+  ],
+  "protected_checks": [
+    "Build & validate"
+  ]
+}

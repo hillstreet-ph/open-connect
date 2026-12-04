@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  AUTH0_PROVIDER,
   buildConnectedAccounts,
   describeLinkError,
   describeAccountError,
@@ -21,6 +22,7 @@ import {
 const PROVIDER_ICONS: Record<ConnectableProvider, React.ComponentType<{ className?: string }>> = {
   google: Globe,
   github: GitBranch,
+  [AUTH0_PROVIDER]: Link2,
 };
 
 /** Query param the provider redirect carries back so the callback is identifiable. */
@@ -143,15 +145,18 @@ function AccountIdentities({ userId }: { userId: string }) {
       toast.error(describeAccountError(error, "Could not disconnect that account")),
   });
 
-  const accounts = buildConnectedAccounts(query.data);
+  const accounts = buildConnectedAccounts(
+    query.data,
+    import.meta.env["VITE_AUTH0_SIGN_IN_ENABLED"] === "true",
+  );
 
   return (
     <Card className="shadow-panel">
       <CardHeader>
         <CardTitle className="text-base">Connected accounts</CardTitle>
         <CardDescription>
-          Connect Google or GitHub to sign in to this account without a password. A connected
-          provider uses the same profile, roles, and data.
+          Connect another sign-in provider to this account. A connected provider uses the same
+          profile, roles, and data.
         </CardDescription>
         <p className="mt-2 text-xs text-muted-foreground">
           Connected means the provider is linked to this account. To test sign-in, open

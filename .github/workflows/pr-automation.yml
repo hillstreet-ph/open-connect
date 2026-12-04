@@ -28,9 +28,8 @@ name: PR Automation - auto-fix, auto-update, auto-merge, auto-deploy
 #   leaving the branch unchanged with outstanding fixable errors.
 #
 # NOTE: pushes made with the default GITHUB_TOKEN do not re-trigger CI workflows.
-# For fully automatic validation after auto-fixes, create a PAT with
-# contents:write and pull-requests:write and store it as the repository secret
-# AUTOMATION_TOKEN (Settings > Secrets and variables > Actions).
+# This workflow authenticates with a GitHub App token (actions/create-github-app-token)
+# so pushes re-trigger CI. The App must have contents:write and pull-requests:write.
 
 on:
   pull_request:
@@ -54,17 +53,25 @@ jobs:
     name: Auto-fix formatting and lint issues
     # Same-repo PRs only: never push with repository credentials to a fork.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.OPEN_CONNECT_GITHUB_APP_ID }}
+          client-id: Iv23liMHn0ak4IQofH2Z
+          private-key: ${{ secrets.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY }}
+
       - name: Checkout PR head
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-          # Persist the automation token so the push below is authenticated and
+          # Persist the app token so the push below is authenticated and
           # the resulting commit re-triggers CI (GITHUB_TOKEN pushes do not).
-          token: ${{ secrets.AUTOMATION_TOKEN || github.token }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -136,16 +143,24 @@ jobs:
   auto-update-and-merge:
     name: Update branches and enable auto-merge
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.OPEN_CONNECT_RUNNER_TARGET || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.OPEN_CONNECT_GITHUB_APP_ID }}
+          client-id: Iv23liMHn0ak4IQofH2Z
+          private-key: ${{ secrets.OPEN_CONNECT_GITHUB_APP_PRIVATE_KEY }}
+
       - name: Update PR branches and enable auto-merge
         env:
-          GH_TOKEN: ${{ secrets.AUTOMATION_TOKEN || github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          # Skip drafts and anything an author has explicitly held back.
-          for pr in $(gh pr list --repo "${{ github.repository }}" --state open --base main --json number,isDraft,labels,title \
-            --jq '.[] | select(.isDraft | not) | select([.labels[].name | ascii_downcase] | index("do-not-merge") | not) | select(.title | test("do not merge|not production-ready"; "i") | not) | .number'); do
+          # Leave release promotion PRs for review and keep their source branches.
+          for pr in $(gh pr list --repo "${{ github.repository }}" --state open --base main --json number,isDraft,labels,title,headRefName \
+            --jq '.[] | select(.isDraft | not) | select(.headRefName != "staging" and .headRefName != "development") | select([.labels[].name | ascii_downcase] | index("do-not-merge") | not) | select(.title | test("do not merge|not production-ready"; "i") | not) | .number'); do
             echo "Processing PR #$pr"
             gh pr update-branch --repo "${{ github.repository }}" "$pr" || echo "Update skipped for #$pr (conflicts or up to date)"
             gh pr merge --repo "${{ github.repository }}" "$pr" --squash --auto --delete-branch || echo "Auto-merge not enabled for #$pr"

@@ -1,0 +1,36 @@
+{
+  "name": "open-connect-api-dev-production",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "containers": [
+    {
+      "class_name": "OpenConnectApi",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "API",
+        "class_name": "OpenConnectApi"
+      }
+    ]
+  },
+  "exports": {
+    "OpenConnectApi": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "vars": {
+    "OC_ENVIRONMENT": "staging",
+    "OC_ALLOW_PRODUCTION": "false"
+  }
+}
