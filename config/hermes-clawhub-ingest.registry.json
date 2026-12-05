@@ -1101,11 +1101,11 @@
     ]
   },
   "last_sync": {
-    "synced_at": "2026-12-04T07:57:52+00:00",
+    "synced_at": "2026-12-05T07:52:12+00:00",
     "mode": "metadata_only",
     "hermes_candidates_seen": 6,
     "clawhub_candidates_seen": 26,
-    "packages_added": 1,
+    "packages_added": 0,
     "packages_total": 68,
     "notes": []
   }
